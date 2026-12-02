@@ -62,6 +62,7 @@ def test_msg_signature_detection():
 
 def test_safe_and_unique_filenames():
     assert safe_filename("../../rechnung?.xlsx", "file") == "rechnung.xlsx"
+    assert safe_filename(f"{'a' * 200}.pdf", "file.pdf") == f"{'a' * 176}.pdf"
     used = set()
     assert unique_filename("anlage.pdf", used) == "anlage.pdf"
     assert unique_filename("Anlage.pdf", used) == "Anlage (2).pdf"
@@ -96,6 +97,22 @@ def test_mail_output_filename_limits_subject_to_100_characters():
 
     filename = mail_output_filename(mail)
     assert filename == f"2026-02-05 Mueller.David {'A' * 100}.pdf"
+
+
+def test_mail_output_filename_keeps_pdf_extension_when_total_name_is_long():
+    mail = MailData(
+        subject="B" * 100,
+        sender=f"{'SehrLangerAbsender' * 8} <absender@example.org>",
+        recipients="",
+        cc="",
+        date="05.02.2026, 09:15 CET",
+        body_html="",
+        attachments=(),
+    )
+
+    filename = mail_output_filename(mail)
+    assert len(filename) == 180
+    assert filename.endswith(".pdf")
 
 
 def test_mail_output_filename_has_safe_fallbacks():

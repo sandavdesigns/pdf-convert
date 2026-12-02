@@ -10,7 +10,7 @@ Eine kostenlose, selbst gehostete Werkzeugzentrale für interne PDF-Abläufe. Si
 
 - Eine oder mehrere `.msg`-Dateien per Browser hochladen
 - Mailkopf und formatierter Nachrichtentext als A4-PDF
-- Einzelne PDFs werden als `YYYY-MM-DD Absender Betreff.pdf` benannt; der Betreff ist auf 30 Zeichen begrenzt
+- Einzelne PDFs werden als `YYYY-MM-DD Absender Betreff.pdf` benannt; der Betreff ist auf 100 Zeichen begrenzt
 - Sammeldownloads erhalten einen eindeutigen Namen wie `2026-02-05-154782.zip`
 - Originalanlagen unverändert in der PDF eingebettet
 - Optionaler Einzel-Download von PDF und zusätzlich separat abgelegten Originalanlagen

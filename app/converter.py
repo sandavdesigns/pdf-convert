@@ -31,6 +31,7 @@ CSS_URL_RE = re.compile(r"(?:@import\s+[^;]+;?|url\s*\([^)]*\))", re.IGNORECASE)
 CID_URL_RE = re.compile(r"cid:([^\s\"'<>\)]+)", re.IGNORECASE)
 WINDOWS_INVALID_FILENAME_RE = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 SUBJECT_FILENAME_LIMIT = 100
+FILENAME_LIMIT = 180
 GERMAN_FILENAME_TRANSLATION = str.maketrans(
     {"Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}
 )
@@ -67,7 +68,14 @@ def safe_filename(value: str | None, fallback: str) -> str:
     name = Path((value or fallback).replace("\\", "/")).name
     name = "".join(character for character in name if character >= " " and character not in '<>:"/\\|?*')
     name = name.strip(" .")
-    return name[:180] or fallback
+    if len(name) <= FILENAME_LIMIT:
+        return name or fallback
+
+    suffix = Path(name).suffix
+    if suffix and len(suffix) < FILENAME_LIMIT:
+        stem = name[: -len(suffix)][: FILENAME_LIMIT - len(suffix)].rstrip(" .")
+        return f"{stem}{suffix}" if stem else fallback
+    return name[:FILENAME_LIMIT].rstrip(" .") or fallback
 
 
 def _filename_date(value: str) -> str:
