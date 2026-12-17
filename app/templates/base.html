@@ -45,6 +45,14 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h10v14H8zM6 7H4v14h10v-2M12 10h2M12 14h2"></path></svg>
           <span><strong>PDF trennen</strong><small>Dokumente nach Seiten teilen</small></span>
         </a>
+        <a href="{{ url_for('web.merge_tool') }}"{% if active_tool == 'merge' %} class="active" aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h10v14H4zM10 7h10v14H10zM7 10h4M13 14h4"></path></svg>
+          <span><strong>PDF zusammenfügen</strong><small>Dokumente in Reihenfolge verbinden</small></span>
+        </a>
+        <a href="{{ url_for('web.edit_pages_tool') }}"{% if active_tool == 'edit-pages' %} class="active" aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l3 3v15H5zM17 3v4h3M8 11h9M8 15h9"></path><path d="M3 9v8M1 11l2-2 2 2M1 15l2 2 2-2"></path></svg>
+          <span><strong>PDF-Seiten bearbeiten</strong><small>Seiten verschieben oder löschen</small></span>
+        </a>
       </nav>
       <a class="admin-link" href="{{ url_for('web.admin_letterheads') }}">Verwaltung</a>
     </aside>

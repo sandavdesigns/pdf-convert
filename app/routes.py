@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import hmac
+import json
 import secrets
 from functools import wraps
 
@@ -28,7 +29,17 @@ from .letterheads import (
     letterhead_path,
     list_letterheads,
 )
-from .pdf_tools import PdfToolError, apply_letterhead, letterhead_output_name, split_pdf
+from .pdf_tools import (
+    PdfToolError,
+    apply_letterhead,
+    edited_output_name,
+    letterhead_output_name,
+    merge_output_name,
+    merge_pdfs,
+    pdf_page_count,
+    reorder_pdf,
+    split_pdf,
+)
 
 
 web = Blueprint("web", __name__)
@@ -138,6 +149,88 @@ def split_pdf_route():
         mimetype="application/zip",
         as_attachment=True,
         download_name=output_name,
+        max_age=0,
+    )
+
+
+@web.get("/werkzeuge/pdf-zusammenfuegen")
+def merge_tool():
+    return render_template(
+        "merge.html",
+        active_tool="merge",
+        max_upload_mb=current_app.config["MAX_UPLOAD_MB"],
+    )
+
+
+@web.post("/werkzeuge/pdf-zusammenfuegen")
+def merge_pdfs_route():
+    uploads = [item for item in request.files.getlist("pdfs") if item and item.filename]
+    if len(uploads) < 2:
+        return jsonify(error="Bitte mindestens zwei PDF-Dateien auswählen."), 400
+    if any(not item.filename.lower().endswith(".pdf") for item in uploads):
+        return jsonify(error="Es werden ausschließlich PDF-Dateien unterstützt."), 400
+
+    try:
+        result = merge_pdfs([(item.filename, item.read()) for item in uploads])
+    except PdfToolError as exc:
+        return jsonify(error=str(exc)), 422
+    return send_file(
+        io.BytesIO(result),
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=merge_output_name(uploads[0].filename),
+        max_age=0,
+    )
+
+
+@web.get("/werkzeuge/pdf-seiten-bearbeiten")
+def edit_pages_tool():
+    return render_template(
+        "edit_pages.html",
+        active_tool="edit-pages",
+        max_upload_mb=current_app.config["MAX_UPLOAD_MB"],
+    )
+
+
+@web.post("/werkzeuge/pdf-seiten-bearbeiten/info")
+def pdf_page_info_route():
+    upload = request.files.get("pdf")
+    if not upload or not upload.filename:
+        return jsonify(error="Bitte eine PDF-Datei auswählen."), 400
+    if not upload.filename.lower().endswith(".pdf"):
+        return jsonify(error="Es werden ausschließlich PDF-Dateien unterstützt."), 400
+    try:
+        page_count = pdf_page_count(upload.read())
+    except PdfToolError as exc:
+        return jsonify(error=str(exc)), 422
+    return jsonify(page_count=page_count)
+
+
+@web.post("/werkzeuge/pdf-seiten-bearbeiten")
+def edit_pdf_pages_route():
+    upload = request.files.get("pdf")
+    if not upload or not upload.filename:
+        return jsonify(error="Bitte eine PDF-Datei auswählen."), 400
+    if not upload.filename.lower().endswith(".pdf"):
+        return jsonify(error="Es werden ausschließlich PDF-Dateien unterstützt."), 400
+    try:
+        page_order = json.loads(request.form.get("page_order", "[]"))
+        if not isinstance(page_order, list) or any(
+            isinstance(page, bool) or not isinstance(page, int) for page in page_order
+        ):
+            raise ValueError
+    except (json.JSONDecodeError, ValueError):
+        return jsonify(error="Die Seitenreihenfolge ist ungültig."), 422
+
+    try:
+        result = reorder_pdf(upload.read(), page_order)
+    except PdfToolError as exc:
+        return jsonify(error=str(exc)), 422
+    return send_file(
+        io.BytesIO(result),
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=edited_output_name(upload.filename),
         max_age=0,
     )
 

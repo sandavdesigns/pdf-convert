@@ -63,6 +63,83 @@ def letterhead_output_name(original_name: str) -> str:
     return safe_filename(f"{stem}-mit-kopfbogen.pdf", "dokument-mit-kopfbogen.pdf")
 
 
+def _pdf_stem(original_name: str) -> str:
+    source = safe_filename(original_name, "dokument.pdf")
+    return Path(source).stem or "dokument"
+
+
+def merge_output_name(original_name: str) -> str:
+    return safe_filename(
+        f"{_pdf_stem(original_name)}-zusammengefuegt.pdf",
+        "zusammengefuegt.pdf",
+    )
+
+
+def edited_output_name(original_name: str) -> str:
+    return safe_filename(f"{_pdf_stem(original_name)}-bearbeitet.pdf", "bearbeitet.pdf")
+
+
+def merge_pdfs(documents: list[tuple[str, bytes]]) -> bytes:
+    if len(documents) < 2:
+        raise PdfToolError("Bitte mindestens zwei PDF-Dateien auswählen.")
+
+    output = io.BytesIO()
+    merged = Pdf.new()
+    try:
+        for _name, document_bytes in documents:
+            with Pdf.open(io.BytesIO(document_bytes)) as document:
+                if not document.pages:
+                    raise PdfToolError("Eine der hochgeladenen PDFs enthält keine Seiten.")
+                merged.pages.extend(document.pages)
+        merged.save(output)
+    except PdfToolError:
+        raise
+    except (pikepdf.PdfError, pikepdf.PasswordError, ValueError) as exc:
+        raise PdfToolError("Eine PDF ist beschädigt, geschützt oder wird nicht unterstützt.") from exc
+    finally:
+        merged.close()
+    return output.getvalue()
+
+
+def pdf_page_count(document_bytes: bytes) -> int:
+    try:
+        with Pdf.open(io.BytesIO(document_bytes)) as document:
+            page_count = len(document.pages)
+            if page_count < 1:
+                raise PdfToolError("Die hochgeladene PDF enthält keine Seiten.")
+            return page_count
+    except PdfToolError:
+        raise
+    except (pikepdf.PdfError, pikepdf.PasswordError, ValueError) as exc:
+        raise PdfToolError("Die PDF ist beschädigt, geschützt oder wird nicht unterstützt.") from exc
+
+
+def reorder_pdf(document_bytes: bytes, page_order: list[int]) -> bytes:
+    if not page_order:
+        raise PdfToolError("Mindestens eine Seite muss im Dokument verbleiben.")
+    if len(page_order) != len(set(page_order)):
+        raise PdfToolError("Eine Seite darf in der Reihenfolge nur einmal vorkommen.")
+
+    output = io.BytesIO()
+    reordered = Pdf.new()
+    try:
+        with Pdf.open(io.BytesIO(document_bytes)) as document:
+            page_count = len(document.pages)
+            if page_count < 1:
+                raise PdfToolError("Die hochgeladene PDF enthält keine Seiten.")
+            if any(page < 1 or page > page_count for page in page_order):
+                raise PdfToolError("Die Seitenreihenfolge passt nicht zur hochgeladenen PDF.")
+            reordered.pages.extend(document.pages[page - 1] for page in page_order)
+            reordered.save(output)
+    except PdfToolError:
+        raise
+    except (pikepdf.PdfError, pikepdf.PasswordError, ValueError) as exc:
+        raise PdfToolError("Die PDF ist beschädigt, geschützt oder wird nicht unterstützt.") from exc
+    finally:
+        reordered.close()
+    return output.getvalue()
+
+
 def split_pdf(document_bytes: bytes, pages_per_file: int, original_name: str) -> tuple[bytes, str]:
     if pages_per_file < 1 or pages_per_file > 10000:
         raise PdfToolError("Die Seitenzahl muss zwischen 1 und 10000 liegen.")

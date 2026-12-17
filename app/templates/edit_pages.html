@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}PDF-Seiten bearbeiten · PDF Werkzeuge{% endblock %}
+{% block content %}
+  <section class="converter tool-window" aria-labelledby="edit-pages-title">
+    <div class="panel-heading">
+      <div>
+        <p class="step">Seitenorganisation</p>
+        <h1 id="edit-pages-title">PDF-Seiten bearbeiten</h1>
+        <p class="panel-description">Seiten verschieben oder entfernen und die bearbeitete PDF direkt herunterladen.</p>
+      </div>
+      <span class="privacy-badge">Sortieren &amp; Löschen</span>
+    </div>
+    <form class="download-form" action="{{ url_for('web.edit_pdf_pages_route') }}" method="post" enctype="multipart/form-data" data-page-editor data-info-url="{{ url_for('web.pdf_page_info_route') }}" data-success="Die bearbeitete PDF wurde gespeichert.">
+      <label class="dropzone compact page-editor-dropzone" for="edit-pages-pdf">
+        <input id="edit-pages-pdf" name="pdf" type="file" accept=".pdf,application/pdf" required>
+        <span class="file-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M12 5h16l8 8v30H12z"></path><path d="M28 5v9h8M18 23h12M18 29h12M18 35h8"></path></svg></span>
+        <strong>PDF-Dokument auswählen</strong><span>oder hier ablegen</span><small>PDF · maximal {{ max_upload_mb }} MB</small>
+      </label>
+      <input type="hidden" name="page_order" value="[]" data-page-order>
+      <div class="page-editor-status message progress" data-page-status role="status" hidden><span class="spinner" aria-hidden="true"></span>Seiten werden eingelesen …</div>
+      <div class="page-grid" data-page-grid hidden aria-label="Seitenreihenfolge"></div>
+      <p class="list-hint" data-page-hint hidden>Seiten mit den Pfeilen oder per Ziehen verschieben. Der Papierkorb entfernt eine Seite.</p>
+      <div class="form-message message error" role="alert" hidden></div>
+      <div class="form-progress message progress" role="status" hidden><span class="spinner" aria-hidden="true"></span>Bearbeitete PDF wird erstellt …</div>
+      <button class="primary-button" type="submit" disabled><span>Bearbeitete PDF speichern</span><span aria-hidden="true">→</span></button>
+    </form>
+  </section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='pdf-tools.js') }}"></script>{% endblock %}

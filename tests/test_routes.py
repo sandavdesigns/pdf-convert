@@ -57,11 +57,17 @@ def test_pdf_tool_pages_are_available():
     test_client = client()
     letterhead = test_client.get("/werkzeuge/kopfbogen")
     split = test_client.get("/werkzeuge/pdf-trennen")
+    merge = test_client.get("/werkzeuge/pdf-zusammenfuegen")
+    edit_pages = test_client.get("/werkzeuge/pdf-seiten-bearbeiten")
 
     assert letterhead.status_code == 200
     assert b"Noch kein Kopfbogen hinterlegt" in letterhead.data
     assert split.status_code == 200
     assert b"Seiten pro Datei" in split.data
+    assert merge.status_code == 200
+    assert b"Mindestens zwei PDFs" in merge.data
+    assert edit_pages.status_code == 200
+    assert b"verschieben oder entfernen" in edit_pages.data
 
 
 def test_letterhead_admin_requires_login_and_configured_password():
@@ -151,6 +157,70 @@ def test_split_route_returns_zip_with_pdf_parts():
             "bericht-Teil-002-Seiten-3-4.pdf",
             "bericht-Teil-003-Seiten-5-5.pdf",
         ]
+
+
+def test_merge_route_returns_one_pdf_in_upload_order():
+    response = client().post(
+        "/werkzeuge/pdf-zusammenfuegen",
+        data={
+            "pdfs": [
+                (io.BytesIO(pdf_bytes(2)), "eins.pdf"),
+                (io.BytesIO(pdf_bytes(3)), "zwei.pdf"),
+            ]
+        },
+        content_type="multipart/form-data",
+    )
+
+    assert response.status_code == 200
+    assert response.mimetype == "application/pdf"
+    assert "eins-zusammengefuegt.pdf" in response.headers["Content-Disposition"]
+    with pikepdf.Pdf.open(io.BytesIO(response.data)) as document:
+        assert len(document.pages) == 5
+
+
+def test_page_editor_info_and_processing_routes():
+    test_client = client()
+    info = test_client.post(
+        "/werkzeuge/pdf-seiten-bearbeiten/info",
+        data={"pdf": (io.BytesIO(pdf_bytes(4)), "bericht.pdf")},
+        content_type="multipart/form-data",
+    )
+    assert info.status_code == 200
+    assert info.json == {"page_count": 4}
+
+    result = test_client.post(
+        "/werkzeuge/pdf-seiten-bearbeiten",
+        data={
+            "pdf": (io.BytesIO(pdf_bytes(4)), "bericht.pdf"),
+            "page_order": "[4, 2, 1]",
+        },
+        content_type="multipart/form-data",
+    )
+    assert result.status_code == 200
+    assert result.mimetype == "application/pdf"
+    assert "bericht-bearbeitet.pdf" in result.headers["Content-Disposition"]
+    with pikepdf.Pdf.open(io.BytesIO(result.data)) as document:
+        assert len(document.pages) == 3
+
+
+def test_pdf_merge_and_page_editor_validate_input():
+    test_client = client()
+    merge = test_client.post(
+        "/werkzeuge/pdf-zusammenfuegen",
+        data={"pdfs": (io.BytesIO(pdf_bytes()), "eins.pdf")},
+        content_type="multipart/form-data",
+    )
+    assert merge.status_code == 400
+
+    invalid_order = test_client.post(
+        "/werkzeuge/pdf-seiten-bearbeiten",
+        data={
+            "pdf": (io.BytesIO(pdf_bytes(2)), "bericht.pdf"),
+            "page_order": "nicht-json",
+        },
+        content_type="multipart/form-data",
+    )
+    assert invalid_order.status_code == 422
 
 
 def test_convert_requires_file():

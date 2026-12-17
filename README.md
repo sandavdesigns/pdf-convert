@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/sandavdesigns/pdf-convert/actions/workflows/ci.yml/badge.svg)](https://github.com/sandavdesigns/pdf-convert/actions/workflows/ci.yml)
 
-Eine kostenlose, selbst gehostete Werkzeugzentrale für interne PDF-Abläufe. Sie archiviert Outlook-`.msg`-Dateien, bringt zentral hinterlegte Kopfbögen auf PDFs auf und trennt Dokumente nach einer frei wählbaren Seitenzahl.
+Eine kostenlose, selbst gehostete Werkzeugzentrale für interne PDF-Abläufe. Sie archiviert Outlook-`.msg`-Dateien, bringt zentral hinterlegte Kopfbögen auf PDFs auf und bietet Werkzeuge zum Trennen, Zusammenfügen und Bearbeiten von PDF-Seiten.
 
 ## Funktionen
 
@@ -26,6 +26,8 @@ Eine kostenlose, selbst gehostete Werkzeugzentrale für interne PDF-Abläufe. Si
 - Passwortgeschützte Kopfbogen-Verwaltung mit dauerhafter Speicherung im Docker-Volume
 - Kopfbogen auf jeder Seite, nur auf Seite 1 oder alle frei wählbaren N Seiten
 - PDF nach einer festgelegten Seitenanzahl trennen und als ZIP herunterladen
+- Mehrere PDFs in frei wählbarer Reihenfolge zu einer Datei zusammenfügen
+- Seiten einer PDF verschieben oder löschen und als neue PDF speichern
 
 > Die erzeugten Dateien sind normale PDFs mit eingebetteten Anlagen. Eine formale PDF/A-3-Validierung findet nicht statt.
 
@@ -120,7 +122,9 @@ pytest
 5. Auf Wunsch startet der Browser für PDF und Originalanlagen jeweils einen eigenen Download.
 6. Das Kopfbogen-Werkzeug skaliert die erste Seite der gewählten Vorlage auf die Zielseite und bringt sie als sichtbare Ebene auf.
 7. Das Trennwerkzeug erzeugt nummerierte PDF-Teile mit eindeutigen Seitenbereichen und fasst sie als ZIP zusammen.
-8. Der Browser lädt das Ergebnis direkt herunter.
+8. Das Zusammenfügen-Werkzeug übernimmt alle Seiten mehrerer PDFs in der im Browser festgelegten Dateireihenfolge.
+9. Die Seitenbearbeitung erstellt aus der gewählten Reihenfolge eine neue PDF; ausgelassene Seiten werden entfernt.
+10. Der Browser lädt das Ergebnis direkt herunter.
 
 ## Hinweise
 

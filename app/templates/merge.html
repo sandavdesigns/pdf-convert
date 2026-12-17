@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}PDF zusammenfügen · PDF Werkzeuge{% endblock %}
+{% block content %}
+  <section class="converter tool-window" aria-labelledby="merge-title">
+    <div class="panel-heading">
+      <div>
+        <p class="step">Dokumentorganisation</p>
+        <h1 id="merge-title">PDF-Dateien zusammenfügen</h1>
+        <p class="panel-description">Mehrere PDF-Dateien in der gewünschten Reihenfolge zu einem Dokument verbinden.</p>
+      </div>
+      <span class="privacy-badge">Eine PDF</span>
+    </div>
+    <form class="download-form" action="{{ url_for('web.merge_pdfs_route') }}" method="post" enctype="multipart/form-data" data-merge-form data-success="PDF-Dateien wurden zusammengefügt.">
+      <label class="dropzone compact" for="merge-pdfs">
+        <input id="merge-pdfs" name="pdfs" type="file" accept=".pdf,application/pdf" multiple required>
+        <span class="file-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 5h16l8 8v26H8z"></path><path d="M24 5v9h8M28 22h12v21H20V30M25 29h10M25 34h10"></path></svg></span>
+        <strong>Mindestens zwei PDFs auswählen</strong><span>oder gemeinsam hier ablegen</span><small>Gesamtgröße maximal {{ max_upload_mb }} MB</small>
+      </label>
+      <div class="sortable-list" data-merge-list hidden aria-label="Reihenfolge der PDF-Dateien"></div>
+      <p class="list-hint" data-merge-hint hidden>Mit den Pfeilen oder per Ziehen die Reihenfolge festlegen.</p>
+      <div class="form-message message error" role="alert" hidden></div>
+      <div class="form-progress message progress" role="status" hidden><span class="spinner" aria-hidden="true"></span>PDF-Dateien werden zusammengefügt …</div>
+      <button class="primary-button" type="submit"><span>PDF zusammenfügen</span><span aria-hidden="true">→</span></button>
+    </form>
+  </section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='pdf-tools.js') }}"></script>{% endblock %}
